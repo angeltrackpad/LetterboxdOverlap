@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Watchlist Overlap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly movie-night tool, quick and clear
+   IDEA: admission tickets for each person, a wall of film tiles for the overlap
+   PICTURE: perforated ticket cards on a curtain band; generated poster tiles with who-wants-it chips
+   COLOUR and TYPE: crimson curtain, white paper, teal accent; Big Shoulders Display + Figtree
+   LAYOUT: tickets and the go button up top, results wall below with tier tabs */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#140b0e);--ink:light-dark(#1b1114,#f4ecee);--mute:light-dark(#6d5f63,#b5a5aa);--line:light-dark(#eadfe2,#33232a);--card:light-dark(#ffffff,#1f1317);--soft:light-dark(#f6f0f2,#1a1013);--cur:light-dark(#8c1026,#5c0a19);--cur2:light-dark(#6e0a1d,#420610);--acc:light-dark(#008f85,#2fd4c6);--accink:light-dark(#fff,#08201e)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Big Shoulders Display",Impact,sans-serif;line-height:1.05;margin:0;text-wrap:balance;letter-spacing:.01em}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.btn{font:600 15px/1 Figtree,sans-serif;border:0;border-radius:10px;padding:0 16px;min-height:44px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;background:var(--acc);color:var(--accink);text-decoration:none}
+.btn.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}.btn.sm{min-height:38px;font-size:14px;padding:0 12px}
+.btn:disabled{opacity:.6;cursor:progress}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,textarea,select{font:16px Figtree,sans-serif;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;min-height:44px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:linear-gradient(180deg,var(--cur),var(--cur2));color:#fff}
+.top h1{font-size:clamp(36px,6vw,52px);font-weight:900}
+.top .lede{max-width:62ch;margin:10px 0 0;color:#f6d9df}
+.tixs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:26px}
+.tix{position:relative;background:var(--card);color:var(--ink);border-radius:14px;padding:14px 16px 12px;
+ -webkit-mask:radial-gradient(circle 9px at 0 62%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 62%,#0000 98%,#000) right/51% 100% no-repeat;
+ mask:radial-gradient(circle 9px at 0 62%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% 62%,#0000 98%,#000) right/51% 100% no-repeat;box-shadow:0 10px 24px #0003}
+.tix.drag{outline:3px dashed var(--acc)}
+.tix .row{display:flex;gap:8px;align-items:center}
+.tix .dot{width:14px;height:14px;border-radius:50%;flex:none}
+.tix .nm{flex:1;border:0;border-bottom:1.5px dashed var(--line);border-radius:0;padding:6px 2px;font-weight:600;background:transparent;min-height:40px}
+.tix .x{border:0;background:none;color:var(--mute);font-size:22px;width:38px;height:38px;cursor:pointer;border-radius:8px}
+.tix .stat{font-size:14px;color:var(--mute);margin:10px 0 10px;padding-top:10px;border-top:2px dotted var(--line);min-height:2.6em}
+.tix .stat b{color:var(--ink)}.tix .stat .err{color:#d1435b}
+.tix .stat .spin{display:inline-block;width:10px;height:10px;border:2px solid var(--acc);border-right-color:transparent;border-radius:50%;animation:sp 0.8s linear infinite;margin-right:6px;vertical-align:-1px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.tix .acts{display:flex;flex-wrap:wrap;gap:6px}
+.tix .acts button,.tix .acts label{font:500 13px Figtree,sans-serif;color:var(--mute);background:none;border:0;padding:4px 2px;cursor:pointer;text-decoration:underline;min-height:32px;display:inline-flex;align-items:center}
+.pastebox{margin-top:8px;display:grid;gap:8px}.pastebox textarea{min-height:100px;font-size:14px;resize:vertical}
+.pastebox .row{flex-wrap:wrap}
+.add{min-height:132px;border-radius:14px;border:2px dashed #ffffff80;background:transparent;color:#fff;font:600 16px Figtree,sans-serif;cursor:pointer}
+.go{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-top:22px}
+.go .btn{min-height:52px;font-size:17px;padding:0 26px;background:#fff;color:var(--cur2)}
+.go label{display:flex;gap:8px;align-items:center;color:#f6d9df;font-size:15px}
+.go label input{min-height:0;width:18px;height:18px}
+.tips{margin-top:14px;font-size:14px;color:#f6d9df;max-width:80ch}
+.tips code{background:#00000040;padding:1px 6px;border-radius:5px}
+</style>
+<header class="top band">
+ <div class="wrap">
+  <h1>Watchlist Overlap</h1>
+  <p class="lede">Type in everyone's Letterboxd username. You'll get the films all of you want to see, then the near-misses, with who's already seen them.</p>
+  <div class="tixs" id="tixs"></div>
+  <div class="go">
+   <button class="btn" id="goBtn">Find the overlap</button>
+   <label><input type="checkbox" id="checkSeen" checked> Check who's already seen the near-misses</label>
+  </div>
+  <p class="tips">A username or a profile link both work, like <code>angelorassias</code> or <code>letterboxd.com/angelorassias</code>. Private watchlist? That person can click Export watchlist on Letterboxd, then use <b>Load file</b> on their ticket.</p>
+ </div>
+</header>
+
+<style>
+.res h2{font-size:clamp(32px,4.5vw,44px)}
+.res .sub{color:var(--mute);margin:6px 0 0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 14px}
+.tab{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;min-height:44px;padding:0 16px;font:600 15px Figtree,sans-serif;cursor:pointer;display:flex;gap:8px;align-items:center}
+.tab .n{font-family:"Big Shoulders Display",sans-serif;font-size:20px;font-weight:800}
+.tab[aria-selected=true]{background:var(--cur);border-color:var(--cur);color:#fff}
+.tab:disabled{opacity:.45;cursor:default}
+.note{background:var(--soft);border-left:4px solid var(--acc);padding:10px 14px;border-radius:8px;margin:0 0 14px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.ctl input[type=search]{flex:1 1 220px}
+.ctl label.ck{display:flex;gap:8px;align-items:center;font-size:15px;min-height:44px}
+.ctl label.ck input{min-height:0;width:18px;height:18px}
+.pick{background:var(--cur);color:#fff;border-radius:14px;padding:14px 18px;margin-bottom:18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.pick h3{font-size:28px}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:16px}
+@media(max-width:420px){.wall{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+.film{display:flex;flex-direction:column;text-decoration:none;color:inherit;border-radius:12px;background:var(--card);border:1px solid var(--line);overflow:hidden;transition:transform .15s}
+.film:hover{transform:translateY(-3px)}
+.film.picked{outline:4px solid var(--acc);outline-offset:2px}
+.post{aspect-ratio:2/3;padding:14px 12px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;
+ background:radial-gradient(120% 80% at 20% 10%,hsl(var(--h) 70% 55% / .9),transparent 60%),linear-gradient(160deg,hsl(var(--h) 55% 32%),hsl(calc(var(--h) + 40) 50% 14%));position:relative}
+.post::after{content:"";position:absolute;inset:auto 0 0;height:40%;background:linear-gradient(transparent,#0007)}
+.ft{font-family:"Big Shoulders Display",sans-serif;font-weight:800;font-size:clamp(20px,2.2vw,26px);line-height:1;text-wrap:balance;position:relative;z-index:1;overflow-wrap:anywhere}
+.fy{position:relative;z-index:1;font-weight:600;font-size:14px;opacity:.9}
+.pimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;opacity:0;transition:opacity .3s}
+.pimg.on{opacity:1}
+.cap{padding:8px 8px 0;font-size:14px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}.cap span{color:var(--mute);font-weight:500}
+.who{display:flex;flex-wrap:wrap;gap:4px;padding:8px}
+.chip{font-size:13px;line-height:1;padding:5px 7px;border-radius:999px;display:inline-flex;gap:5px;align-items:center;border:1px solid var(--line);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.chip i{width:8px;height:8px;border-radius:50%;flex:none}
+.chip.seen{background:light-dark(#fde8ec,#3a1a22);border-color:transparent}
+.chip.no,.chip.none,.chip.wait{color:var(--mute);border-style:dashed}
+.more{display:flex;justify-content:center;margin-top:22px}
+.empty{padding:40px 20px;text-align:center;color:var(--mute);border:2px dashed var(--line);border-radius:14px;grid-column:1/-1}
+.foot{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+</style>
+<main class="res band">
+ <div class="wrap">
+  <h2 id="resTitle">Films you all want to see</h2>
+  <p class="sub" id="resSub"></p>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div id="noteBox"></div>
+  <div class="ctl" id="ctl">
+   <input type="search" id="q" placeholder="Search titles" aria-label="Search titles">
+   <select id="sort" aria-label="Sort"><option value="title">A to Z</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="shuffle">Shuffled</option></select>
+   <label class="ck" id="hideSeenWrap"><input type="checkbox" id="hideSeen"> Hide ones someone's seen</label>
+   <button class="btn" id="pickBtn">Pick one for us</button>
+  </div>
+  <div id="pickBox"></div>
+  <div class="wall" id="wall"></div>
+  <div class="more" id="moreBox"></div>
+ </div>
+</main>
+<footer class="foot band"><div class="wrap">Films are matched by Letterboxd's film id, or by title and year for uploaded files. "Seen" means the person has logged the film on Letterboxd; a film only marked watched, with no log, can be missed. Tiles open the film on Letterboxd.</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+const COLORS=['#e8a33d','#2fb4d6','#e2557a','#6cc04a','#9b7be0','#f07c3e','#3fc5a8','#d65ad1'];
+const KEY='lbx-overlap-site-v1',PAGE=60;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const blank=()=>({user:'',wl:[],seen:[],checked:{},seenState:'',err:'',src:''});
+let people=[],tier=null,picked=null,show=PAGE,cache=null,busy=false;
+
+/* ---------- persistence ---------- */
+function save(){try{localStorage.setItem(KEY,JSON.stringify(people))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(d)&&d.length){people=d.map(p=>({...blank(),...p,loading:''}));return}}catch(e){}people=[blank(),blank()]}
+
+/* ---------- usernames and files ---------- */
+const cleanUser=v=>{v=String(v||'').trim();const m=v.match(/letterboxd\.com\/([A-Za-z0-9_-]+)/i);if(m)v=m[1];return v.replace(/^@/,'').replace(/[^A-Za-z0-9_-]/g,'')};
+function csv(text){const rows=[];let row=[],f='',q=false;for(let i=0;i<text.length;i++){const c=text[i];if(q){if(c=='"'){if(text[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){row.push(f);f=''}else if(c=='\n'){row.push(f);rows.push(row);row=[];f=''}else if(c!='\r')f+=c}if(f||row.length){row.push(f);rows.push(row)}return rows}
+function fromCSV(text){const r=csv(text.replace(/^﻿/,''));const h=(r[0]||[]).map(x=>x.trim().toLowerCase());const ni=h.indexOf('name'),yi=h.indexOf('year');if(ni<0)return null;return r.slice(1).filter(x=>x[ni]&&x[ni].trim()).map(x=>({t:x[ni].trim(),y:(x[yi]||'').trim()}))}
+function fromText(text){
+ if(/^\s*﻿?[^\n]*\bname\b[^\n]*,/i.test(text)){const c=fromCSV(text);if(c)return c}
+ return text.split(/\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(.*?)[\s,]*\((\d{4})\)\s*$/)||l.match(/^(.*?),\s*(\d{4})\s*$/);return m?{t:m[1].trim(),y:m[2]}:{t:l,y:''}});
+}
+async function readFiles(p,files){
+ const msg=[];
+ for(const f of files){
+  if(/\.zip$/i.test(f.name)){
+   if(!window.JSZip){msg.push("Couldn't open the zip. Unzip it and choose watchlist.csv.");continue}
+   const z=await JSZip.loadAsync(f);
+   const find=n=>Object.values(z.files).find(e=>!e.dir&&e.name.split('/').pop().toLowerCase()==n);
+   const wl=find('watchlist.csv'),w=find('watched.csv');
+   if(wl){p.wl=fromCSV(await wl.async('string'))||[];p.src='file'}else msg.push('No watchlist.csv in that zip.');
+   if(w){p.seen=fromCSV(await w.async('string'))||[];p.seenState='full'}
+  }else{
+   const list=fromText(await f.text());
+   if(!list.length){msg.push("Couldn't find any films in "+f.name+'.');continue}
+   const um=f.name.match(/^(?:watchlist|watched)-(.+?)-\d{4}-\d{2}-\d{2}/i);if(um&&!p.user)p.user=um[1];
+   if(/^watched/i.test(f.name)){p.seen=list;p.seenState='full'}else{p.wl=list;p.src='file'}
+  }
+ }
+ return msg.join(' ');
+}
+
+/* ---------- fetching from the server ---------- */
+async function api(path){const r=await fetch(path);let d={};try{d=await r.json()}catch(e){}if(!r.ok){const e=new Error(d.message||d.error||('Error '+r.status));e.code=d.error;e.status=r.status;throw e}return d}
+async function loadPerson(p,i){
+ p.err='';p.loading='Loading watchlist…';renderStat(i);
+ try{
+  const d=await api('/api/list?kind=watchlist&user='+encodeURIComponent(p.user));
+  p.wl=d.films;p.src='lb';p.checked={};p.seen=[];p.seenState='';
+  if(!p.wl.length)p.err='Watchlist is empty or private.';
+ }catch(e){p.wl=[];p.err=e.status==404?`No Letterboxd user called "${p.user}".`:e.status==400?'That username looks wrong.':"Couldn't reach Letterboxd: "+e.message}
+ p.loading='';renderStat(i);
+}
+async function loadSeen(p,i){
+ p.loading='Loading watched films…';renderStat(i);
+ try{const d=await api('/api/list?kind=films&user='+encodeURIComponent(p.user));p.seen=d.films;p.seenState=d.partial?'partial':'full'}
+ catch(e){p.seenState='partial'}
+ p.loading='';renderStat(i);
+}
+async function go(){
+ if(busy)return;
+ tixs.querySelectorAll('.nm').forEach((el,i)=>{people[i].user=cleanUser(el.value);el.value=people[i].user});
+ const todo=people.map((p,i)=>[p,i]).filter(([p])=>p.user&&p.src!='file');
+ if(!todo.length){renderRes();return}
+ busy=true;$('#goBtn').disabled=true;$('#goBtn').textContent='Loading…';
+ await Promise.all(todo.map(([p,i])=>loadPerson(p,i)));
+ tier=null;save();renderRes();
+ if($('#checkSeen').checked){await Promise.all(todo.filter(([p])=>p.wl.length).map(([p,i])=>loadSeen(p,i)));save();renderRes(true)}
+ busy=false;$('#goBtn').disabled=false;$('#goBtn').textContent='Find the overlap';
+}
+$('#goBtn').addEventListener('click',go);
+
+/* per-film checks: does each person who doesn't want a film already have it logged? */
+const pending=new Set();
+async function checkVisible(films){
+ if(!$('#checkSeen').checked||!cache)return;
+ const need=new Map();
+ for(const f of films){if(!f.s)continue;
+  for(const p of cache.ps){if(!p.user||f.want.has(p.i)||f.seen.has(p.i))continue;const orig=people[p.i];
+   if(orig.checked[f.s]!==undefined||pending.has(p.i+'|'+f.s))continue;
+   pending.add(p.i+'|'+f.s);(need.get(p.i)||need.set(p.i,[]).get(p.i)).push(f.s)}}
+ if(!need.size)return;drawWall(false);
+ await Promise.all([...need].map(async([i,slugs])=>{
+  const p=people[i];
+  for(let k=0;k<slugs.length;k+=40){const part=slugs.slice(k,k+40);
+   try{const d=await api('/api/seen?user='+encodeURIComponent(p.user)+'&slugs='+part.join(','));for(const s of part){if(typeof d.seen[s]=='boolean')p.checked[s]=d.seen[s]}}catch(e){}
+   part.forEach(s=>pending.delete(i+'|'+s));
+   cache=compute();drawWall(false);
+  }
+ }));
+ save();
+}
+
+/* ---------- matching ---------- */
+const norm=t=>{const n=String(t).normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/&/g,'and').replace(/^(the|a|an) /,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();return n||String(t).toLowerCase()};
+function compute(){
+ const ps=people.map((p,i)=>({...p,i,c:COLORS[i%COLORS.length],label:p.user||('Person '+(i+1))})).filter(p=>p.wl.length);
+ const films=new Map(),bySlug=new Map(),byTY=new Map(),byT=new Map();
+ const find=e=>{const n=norm(e.t);return(e.s&&bySlug.get(e.s))||(e.y&&byTY.get(n+'|'+e.y))||(!e.y&&byT.get(n)&&byT.get(n).length==1&&byT.get(n)[0])||null};
+ const add=e=>{const n=norm(e.t),f={t:e.t,y:e.y||'',s:e.s||'',want:new Set,seen:new Set};films.set(films.size,f);if(f.s)bySlug.set(f.s,f);if(f.y)byTY.set(n+'|'+f.y,f);(byT.get(n)||byT.set(n,[]).get(n)).push(f);return f};
+ const all=ps.flatMap(p=>p.wl.map(e=>[p,e]));
+ all.sort((a,b)=>(b[1].s?2:b[1].y?1:0)-(a[1].s?2:a[1].y?1:0));
+ for(const[p,e]of all){let f=find(e);if(!f)f=add(e);if(!f.s&&e.s){f.s=e.s;bySlug.set(e.s,f)}f.want.add(p.i)}
+ for(const p of ps){for(const e of p.seen){const f=find(e);if(f&&!f.want.has(p.i))f.seen.add(p.i)}}
+ const list=[...films.values()];
+ for(const f of list)if(f.s)for(const p of ps)if(!f.want.has(p.i)&&people[p.i].checked[f.s]===true)f.seen.add(p.i);
+ return{ps,list};
+}
+const link=f=>f.s?'https://letterboxd.com/film/'+encodeURIComponent(f.s)+'/':'https://letterboxd.com/search/films/'+encodeURIComponent(f.t)+'/';
+const hue=t=>{let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))%360;return h};
+
+/* ---------- tickets ---------- */
+function statHTML(p){
+ if(p.loading)return `<span class="spin"></span>${esc(p.loading)}`;
+ if(p.err)return `<span class="err">${esc(p.err)}</span>`;
+ if(!p.wl.length)return p.user?'Ready. Press Find the overlap.':'Enter a username';
+ const seen=p.seenState=='full'?` · <b>${p.seen.length}</b> seen`:p.seenState=='partial'?` · ${p.seen.length?`<b>${p.seen.length}</b> recent seen`:'seen checked per film'}`:'';
+ return `<b>${p.wl.length.toLocaleString()}</b> on watchlist${seen}${p.src=='file'?' · from file':''}`;
+}
+function renderStat(i){const el=tixs.querySelector(`.tix[data-i="${i}"] .stat`);if(el)el.innerHTML=statHTML(people[i])}
+function renderTix(){
+ tixs.innerHTML=people.map((p,i)=>`<div class="tix" data-i="${i}">
+   <div class="row"><span class="dot" style="background:${COLORS[i%COLORS.length]}"></span><input class="nm" value="${esc(p.user)}" placeholder="Letterboxd username" aria-label="Username for person ${i+1}" autocapitalize="off" autocomplete="off" spellcheck="false"><button class="x" data-act="rm" aria-label="Remove person">×</button></div>
+   <div class="stat">${statHTML(p)}</div>
+   <div class="acts"><label>Load file<input type="file" accept=".zip,.csv,.txt" multiple hidden></label><button data-act="paste">Paste titles</button></div>
+   <div class="pastebox" hidden><textarea aria-label="Paste films" placeholder="Past Lives (2023)&#10;Yi Yi (2000)&#10;…or paste a watchlist.csv"></textarea><div class="row"><button class="btn sm" data-act="usewl">Use as watchlist</button><button class="btn sm ghost" data-act="useseen">Use as seen</button></div></div>
+  </div>`).join('')+`<button class="add" id="addP">+ Add a person</button>`;
+}
+const tixs=$('#tixs');
+tixs.addEventListener('change',e=>{
+ if(e.target.classList.contains('nm')){const i=+e.target.closest('.tix').dataset.i,p=people[i],u=cleanUser(e.target.value);e.target.value=u;
+  if(u!==p.user){p.user=u;if(p.src=='lb'){p.wl=[];p.seen=[];p.checked={};p.seenState='';p.src=''}p.err='';renderStat(i);save();renderRes()}}
+ if(e.target.type=='file'&&e.target.files.length)takeFiles(e.target.closest('.tix'),[...e.target.files]);
+});
+tixs.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.classList.contains('nm')){e.target.dispatchEvent(new Event('change',{bubbles:true}));go()}});
+tixs.addEventListener('click',e=>{
+ if(e.target.id=='addP'){people.push(blank());save();renderTix();tixs.querySelectorAll('.nm')[people.length-1].focus();return}
+ const b=e.target.closest('[data-act]');if(!b)return;const card=b.closest('.tix'),i=+card.dataset.i,p=people[i];
+ if(b.dataset.act=='rm'){people.splice(i,1);while(people.length<2)people.push(blank());tier=null;save();renderTix();renderRes()}
+ if(b.dataset.act=='paste'){const pb=card.querySelector('.pastebox');pb.hidden=!pb.hidden;if(!pb.hidden)pb.querySelector('textarea').focus()}
+ if(b.dataset.act=='usewl'||b.dataset.act=='useseen'){const list=fromText(card.querySelector('textarea').value);if(!list.length)return;if(b.dataset.act=='usewl'){p.wl=list;p.src='file'}else{p.seen=list;p.seenState='full'}p.err='';save();renderTix();renderRes()}
+});
+async function takeFiles(card,files){const i=+card.dataset.i,p=people[i];try{p.err=await readFiles(p,files)}catch(err){p.err="Couldn't read that file."}save();renderTix();renderRes()}
+tixs.addEventListener('dragover',e=>{const c=e.target.closest('.tix');if(c){e.preventDefault();c.classList.add('drag')}});
+tixs.addEventListener('dragleave',e=>{const c=e.target.closest('.tix');if(c)c.classList.remove('drag')});
+tixs.addEventListener('drop',e=>{const c=e.target.closest('.tix');if(c){e.preventDefault();c.classList.remove('drag');if(e.dataTransfer.files.length)takeFiles(c,[...e.dataTransfer.files])}});
+
+/* ---------- results ---------- */
+function renderRes(keep){
+ cache=compute();const{ps,list}=cache,N=ps.length;
+ if(!keep){$('#pickBox').innerHTML='';picked=null;show=PAGE}
+ const tabs=$('#tabs');
+ $('#ctl').hidden=N<2;
+ if(N<2){$('#resTitle').textContent='Films you all want to see';$('#resSub').textContent='';tabs.innerHTML='';$('#noteBox').innerHTML='';$('#moreBox').innerHTML='';
+  $('#wall').innerHTML=`<div class="empty">Add at least two people and press Find the overlap.</div>`;return}
+ const counts={};for(let k=N;k>=2;k--)counts[k]=list.filter(f=>f.want.size==k).length;
+ if(tier==null||tier>N||!counts[tier]){tier=N;for(let k=N;k>=2;k--)if(counts[k]){tier=k;break}}
+ tabs.innerHTML=Object.keys(counts).sort((a,b)=>b-a).map(k=>`<button class="tab" role="tab" data-k="${k}" aria-selected="${+k==tier}" ${counts[k]?'':'disabled'}>${k==N?(N==2?'Both of you':`All ${N}`):`${k} of ${N}`}<span class="n">${counts[k].toLocaleString()}</span></button>`).join('');
+ $('#resTitle').textContent=tier==N?(N==2?'Films you both want to see':`Films all ${N} of you want to see`):`On ${tier} of ${N} watchlists`;
+ $('#resSub').textContent=ps.map(p=>p.label).join(', ');
+ $('#noteBox').innerHTML=tier<N&&!counts[N]?`<p class="note">No film is on every watchlist, so here are the ones ${tier} of you share, with who has already seen them.</p>`:'';
+ $('#hideSeenWrap').hidden=tier==N;
+ drawWall(true);
+}
+function shown(){
+ const{ps,list}=cache,q=norm($('#q').value||''),hide=$('#hideSeen').checked&&tier<ps.length;
+ let v=list.filter(f=>f.want.size==tier&&(!q||norm(f.t).includes(q))&&(!hide||!f.seen.size));
+ const s=$('#sort').value,yy=f=>+f.y||0;
+ if(s=='title')v.sort((a,b)=>norm(a.t).localeCompare(norm(b.t)));
+ if(s=='new')v.sort((a,b)=>yy(b)-yy(a)||norm(a.t).localeCompare(norm(b.t)));
+ if(s=='old')v.sort((a,b)=>(yy(a)||9999)-(yy(b)||9999));
+ if(s=='shuffle'){const key=new Map(v.map(f=>[f,Math.random()]));v.sort((a,b)=>key.get(a)-key.get(b))}
+ return v;
+}
+let order=null;
+function drawWall(fresh){
+ const{ps}=cache,N=ps.length;
+ if(fresh||!order){order=shown()}else{const cur=new Map(cache.list.map(f=>[(f.s||norm(f.t)+'|'+f.y),f]));order=order.map(f=>cur.get(f.s||norm(f.t)+'|'+f.y)).filter(Boolean);if($('#hideSeen').checked&&tier<N)order=order.filter(f=>!f.seen.size)}
+ const v=order.slice(0,show);
+ const chipsFor=f=>tier==N?`<span class="chip">${N==2?'Both want it':'Everyone wants it'}</span>`:ps.map(p=>{
+   const ck=f.s?people[p.i].checked[f.s]:undefined;
+   const st=f.want.has(p.i)?'want':f.seen.has(p.i)?'seen':ck===false?'no':pending.has(p.i+'|'+f.s)?'wait':'none';
+   const txt={want:'',seen:' · seen',no:" · hasn't seen",wait:' · checking…',none:' · not on list'}[st];
+   const tip={want:'wants to see it',seen:'has seen it',no:"hasn't logged it, not on their watchlist",wait:'checking…',none:'not on their watchlist'}[st];
+   return `<span class="chip ${st}" title="${esc(p.label)}: ${tip}"><i style="background:${p.c}"></i>${esc(p.label)}${txt}</span>`}).join('');
+ const keyOf=f=>f.s||norm(f.t)+'|'+f.y;
+ const wall=$('#wall'),tiles=[...wall.querySelectorAll('.film')];
+ if(fresh===false&&tiles.length===v.length&&tiles.every((el,i)=>el.dataset.k===keyOf(v[i]))){
+  tiles.forEach((el,i)=>{el.querySelector('.who').innerHTML=chipsFor(v[i])});
+ }else{
+  wall.innerHTML=v.length?v.map((f,i)=>`<a class="film" data-n="${i}" data-k="${esc(keyOf(f))}" href="${esc(link(f))}" target="_blank" rel="noopener"><div class="post" style="--h:${hue(f.t)}"><span class="ft">${esc(f.t)}</span><span class="fy">${esc(f.y)}</span>${f.s?`<img class="pimg" src="/api/poster?slug=${encodeURIComponent(f.s)}" alt="" loading="lazy" onload="this.classList.add('on')" onerror="this.remove()">`:''}</div><div class="cap">${esc(f.t)}${f.y?` <span>${esc(f.y)}</span>`:''}</div><div class="who">${chipsFor(f)}</div></a>`).join('')
+   :`<div class="empty">Nothing matches${$('#q').value?' that search':''}.</div>`;
+ }
+ $('#moreBox').innerHTML=order.length>show?`<button class="btn ghost" id="moreBtn">Show more (${(order.length-show).toLocaleString()} left)</button>`:'';
+ if(picked!=null){const el=document.querySelector(`.film[data-n="${picked}"]`);if(el)el.classList.add('picked')}
+ if(fresh!==false&&tier<N)checkVisible(v);
+}
+$('#moreBox').addEventListener('click',e=>{if(e.target.id=='moreBtn'){show+=PAGE;drawWall(null)}});
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b&&!b.disabled){tier=+b.dataset.k;renderRes()}});
+const redo=()=>{show=PAGE;picked=null;$('#pickBox').innerHTML='';drawWall(true)};
+$('#q').addEventListener('input',redo);$('#sort').addEventListener('change',redo);$('#hideSeen').addEventListener('change',redo);
+$('#pickBtn').addEventListener('click',()=>{
+ if(!order||!order.length)return;
+ let i=Math.floor(Math.random()*order.length);if(order.length>1&&i===picked)i=(i+1)%order.length;picked=i;const f=order[i];
+ if(i>=show)show=i+1;drawWall(null);
+ $('#pickBox').innerHTML=`<div class="pick"><div><div style="font-size:14px;opacity:.85">Tonight's pick</div><h3>${esc(f.t)}${f.y?` (${esc(f.y)})`:''}</h3></div><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="${esc(link(f))}" target="_blank" rel="noopener">Open on Letterboxd</a><button class="btn ghost" id="again">Pick again</button></div></div>`;
+ $('#again').addEventListener('click',()=>$('#pickBtn').click());
+ const el=document.querySelector(`.film[data-n="${i}"]`);if(el)el.scrollIntoView({behavior:'smooth',block:'center'});
+});
+
+load();renderTix();renderRes();
+}
+</script>
+</body>
+</html>
