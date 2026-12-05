@@ -13,6 +13,7 @@
    COLOUR and TYPE: crimson curtain, white paper, teal accent; Big Shoulders Display + Figtree
    LAYOUT: tickets and the go button up top, results wall below with tier tabs */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#140b0e);--ink:light-dark(#1b1114,#f4ecee);--mute:light-dark(#6d5f63,#b5a5aa);--line:light-dark(#eadfe2,#33232a);--card:light-dark(#ffffff,#1f1317);--soft:light-dark(#f6f0f2,#1a1013);--cur:light-dark(#8c1026,#5c0a19);--cur2:light-dark(#6e0a1d,#420610);--acc:light-dark(#008f85,#2fd4c6);--accink:light-dark(#fff,#08201e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Big Shoulders Display",Impact,sans-serif;line-height:1.05;margin:0;text-wrap:balance;letter-spacing:.01em}
@@ -23,9 +24,22 @@ h1,h2,h3{font-family:"Big Shoulders Display",Impact,sans-serif;line-height:1.05;
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 input,textarea,select{font:16px Figtree,sans-serif;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;min-height:44px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.themebtn{position:fixed;bottom:18px;right:18px;z-index:50;width:46px;height:46px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 18px #0004;transition:transform .15s}
+.themebtn:hover{transform:scale(1.06)}.themebtn svg{width:22px;height:22px}
+.themebtn .moon{display:none}:root[data-mode=dark] .themebtn .sun{display:none}:root[data-mode=dark] .themebtn .moon{display:block}
 </style>
+<script>
+/* Theme: a saved choice wins, otherwise follow the computer's setting. Runs before the page draws, so there's no flash. */
+(function(){var t=null;try{t=localStorage.getItem('lbx-theme')}catch(e){}
+var r=document.documentElement;if(t==='light'||t==='dark')r.dataset.theme=t;
+r.dataset.mode=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();
+</script>
 </head>
 <body>
+<button class="themebtn" id="themeBtn" type="button" aria-label="Switch to dark mode" title="Switch theme">
+ <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+ <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+</button>
 
 <style>
 .top{background:linear-gradient(180deg,var(--cur),var(--cur2));color:#fff}
@@ -334,6 +348,18 @@ $('#pickBtn').addEventListener('click',()=>{
  $('#again').addEventListener('click',()=>$('#pickBtn').click());
  const el=document.querySelector(`.film[data-n="${i}"]`);if(el)el.scrollIntoView({behavior:'smooth',block:'center'});
 });
+
+/* ---------- light / dark toggle ---------- */
+const root=document.documentElement,themeBtn=$('#themeBtn');
+const syncThemeBtn=()=>themeBtn.setAttribute('aria-label',root.dataset.mode=='dark'?'Switch to light mode':'Switch to dark mode');
+themeBtn.addEventListener('click',()=>{
+ const next=root.dataset.mode=='dark'?'light':'dark';
+ root.dataset.theme=next;root.dataset.mode=next;
+ try{localStorage.setItem('lbx-theme',next)}catch(e){}
+ syncThemeBtn();
+});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',e=>{if(!root.dataset.theme){root.dataset.mode=e.matches?'dark':'light';syncThemeBtn()}});
+syncThemeBtn();
 
 load();renderTix();renderRes();
 }
